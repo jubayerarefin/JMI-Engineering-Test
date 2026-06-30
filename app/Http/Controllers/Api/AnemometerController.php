@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Exports\AnemometerExport;
 use App\Http\Requests\StoreAnemometerRequest;
 use App\Http\Requests\UpdateAnemometerRequest;
 use App\Http\Resources\AnemometerDetailResource;
@@ -14,6 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Carbon;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Port of wind_for_life/apps/anemometers/api/views.py::AnemometerViewSet.
@@ -33,6 +35,22 @@ class AnemometerController extends Controller
 			$anemometers,
 			fn (Anemometer $a) => (new AnemometerResource($a))->resolve(),
 		);
+	}
+
+	/**
+	 * GET /api/anemometers/export — export all anemometers as JSON or CSV.
+	 */
+	public function export(Request $request): JsonResponse|StreamedResponse
+	{
+		$query = Anemometer::query();
+
+		$format = $request->query('format', 'json');
+		$export = new AnemometerExport($query);
+
+		return match ($format) {
+			'csv' => $export->toCsv(),
+			default => response()->json($export->toJson()),
+		};
 	}
 
 	/**

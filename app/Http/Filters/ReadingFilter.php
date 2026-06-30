@@ -8,9 +8,10 @@ use Illuminate\Database\Eloquent\Builder;
 /**
  * Laravel port of wind_for_life/apps/anemometers/filters.py (ReadingFilterSet).
  *
- * Supports two query params:
+ * Supports three query params:
  *  - tags_any   — comma-separated; reading has ANY of the listed tags (OR, distinct).
  *  - tags_exact — comma-separated; reading has EXACTLY this set of tags (AND + equality).
+ *  - anemometer — UUID; filter by anemometer.
  *
  * The `tags_exact` implementation mirrors the two-step Django approach:
  *   1. SQL-prune to readings whose distinct tag count equals the requested count
@@ -35,7 +36,19 @@ class ReadingFilter
 			$query = self::filterTagsExact($query, (string) $filters['tags_exact']);
 		}
 
+		if (! empty($filters['anemometer'])) {
+			$query = self::filterAnemometer($query, (string) $filters['anemometer']);
+		}
+
 		return $query;
+	}
+
+	/**
+	 * Filter by anemometer UUID.
+	 */
+	protected static function filterAnemometer(Builder $query, string $value): Builder
+	{
+		return $query->where('anemometer_id', $value);
 	}
 
 	/**

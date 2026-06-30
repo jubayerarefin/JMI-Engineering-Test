@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Exports\ReadingExport;
 use App\Http\Filters\ReadingFilter;
 use App\Http\Requests\StoreReadingRequest;
 use App\Http\Requests\UpdateReadingRequest;
@@ -15,6 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Port of wind_for_life/apps/anemometers/api/views.py::ReadingViewSet.
@@ -37,7 +39,7 @@ class ReadingController extends Controller
 	{
 		$query = Reading::query();
 
-		$query = ReadingFilter::apply($query, $request->only(['tags_any', 'tags_exact']));
+		$query = ReadingFilter::apply($query, $request->only(['tags_any', 'tags_exact', 'anemometer']));
 
 		$readings = $query->paginate();
 
@@ -45,6 +47,23 @@ class ReadingController extends Controller
 			$readings,
 			fn (Reading $r) => (new ReadingResource($r))->resolve(),
 		);
+	}
+
+	/**
+	 * GET /api/readings/export — export matching readings as JSON or CSV.
+	 */
+	public function export(Request $request): JsonResponse|StreamedResponse
+	{
+		$query = Reading::query();
+		$query = ReadingFilter::apply($query, $request->only(['tags_any', 'tags_exact', 'anemometer']));
+
+		$format = $request->query('format', 'json');
+		$export = new ReadingExport($query);
+
+		return match ($format) {
+			'csv' => $export->toCsv(),
+			default => response()->json($export->toJson()),
+		};
 	}
 
 	/**
