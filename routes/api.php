@@ -29,6 +29,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
 	// anemometers (custom action registered BEFORE the resource so
 	// `/anemometers/recent-readings` isn't caught by the {id} wildcard).
+	Route::get('anemometers/export', [AnemometerController::class, 'export']);
 	Route::get('anemometers/recent-readings', [AnemometerController::class, 'recentReadings']);
 	Route::apiResource('anemometers', AnemometerController::class);
 
@@ -36,6 +37,8 @@ Route::middleware('auth:sanctum')->group(function () {
 	Route::get('anemometers/{anemometer}/readings', [AnemometerReadingController::class, 'index']);
 	Route::get('anemometers/{anemometer}/readings/{reading}', [AnemometerReadingController::class, 'show']);
 
+    // readings export
+    Route::get('readings/export', [ReadingController::class, 'export']);
 	// readings (NO export route)
 	Route::apiResource('readings', ReadingController::class);
 });
